@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kaipeace0515.github.io/true-frost-base/sitemap.xml
