@@ -295,6 +295,20 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
   background: #eaffd8; margin-right: 10px; vertical-align: middle; box-shadow: 0 0 8px #fff;
 }
 
+.diff-row { display: flex; gap: 8px; justify-content: center; margin: 0 0 16px; }
+.diff-btn {
+  pointer-events: auto; cursor: pointer; font-family: var(--font);
+  font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #a9c6dc;
+  padding: 8px 18px; border-radius: 12px;
+  background: rgba(8,22,38,.55); border: 2px solid rgba(255,255,255,.12);
+  box-shadow: 0 3px 0 rgba(5,16,28,.5); transition: transform .08s, color .15s, background .15s;
+}
+.diff-btn:active { transform: translateY(2px); }
+.diff-btn.on {
+  color: #0e2237; background: var(--gold); border-color: #ffe28a;
+  box-shadow: 0 3px 0 #c9931c;
+}
+
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 18px 0 20px; }
 .stat {
   background: rgba(8,22,38,.55); border: 2px solid rgba(255,255,255,.1);
@@ -366,12 +380,17 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
       <h1>寒霜啟示錄</h1>
       <div class="sub">WHITEOUT SURVIVAL</div>
       <div class="rules">
-        <div><i>🕹️</i><span>拖曳畫面下半部移動，<b>走到定點就會自動互動</b>（電腦可用 WASD）</span></div>
+        <div><i>🕹️</i><span>手機拖曳畫面下半部移動；<b>電腦用滑鼠點地面走過去</b>，也可以用 WASD</span></div>
         <div><i>🪓</i><span>走出基地大門，靠近森林自動砍伐；<b>扛多少都可以，沒有上限</b></span></div>
         <div><i>💵</i><span>回<b>木材櫃台</b>賣掉，錢會一疊疊噴在地上，走過去撿起來</span></div>
         <div><i>⬆️</i><span>站上<b>綠色平台</b>自動花錢升級；<b>藍色平台</b>可擴建新地塊</span></div>
         <div><i>🐻</i><span>熊群一波波湧來，招募士兵與哨塔攔截牠們</span></div>
         <div><i>💎</i><span>沒有結局，只有紀錄 —— <b>水晶被摧毀才算結束</b></span></div>
+      </div>
+      <div class="diff-row">
+        <button class="diff-btn on" data-diff="easy">輕鬆</button>
+        <button class="diff-btn" data-diff="normal">普通</button>
+        <button class="diff-btn" data-diff="hard">硬派</button>
       </div>
       <button class="btn dot" id="start-btn">立即遊玩</button>
     </div>
@@ -959,11 +978,18 @@ function makeGateArch(w = 3.2) {
     const cap = coneM(MAT.snow, 0.13, 0.16, x, 1.56, 0);
     cap.castShadow = false; g.add(cap);
   }
-  const beam = makeLog(w + 0.5, 0.11);
+  const beam = makeLog(w + 0.3, 0.13);
   beam.position.y = 1.42; g.add(beam);
-  const snow = boxM(MAT.snow, w + 0.4, 0.07, 0.16, 0, 1.55, 0);
+  const snow = boxM(MAT.snow, w * 0.55, 0.08, 0.2, 0, 1.55, 0);
   snow.castShadow = false; g.add(snow);
-  const sign = boxM(MAT.woodPlank, 0.9, 0.3, 0.06, 0, 1.16, 0.04);
+  // 紅色門旗，遠遠就看得到出口
+  for (const sx of [-1, 1]) {
+    const flag = boxM(MAT.flag, 0.34, 0.5, 0.04, sx * w * 0.3, 1.16, 0);
+    g.add(flag);
+    const tip = coneM(MAT.flag, 0.17, 0.22, sx * w * 0.3, 0.83, 0);
+    tip.rotation.x = Math.PI; g.add(tip);
+  }
+  const sign = boxM(MAT.woodPlank, 0.8, 0.26, 0.06, 0, 1.2, 0.05);
   g.add(sign);
   return g;
 }
@@ -1421,6 +1447,50 @@ class Forest {
   }
 }
 
+function makeBarrel(s2 = 1) {
+  const g = new THREE.Group();
+  g.add(cylM(MAT.woodPlank, 0.24 * s2, 0.5 * s2, 0, 0.25 * s2, 0));
+  for (const y of [0.12, 0.38]) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.245 * s2, 0.022 * s2, 6, 14), MAT.metalDark);
+    hoop.rotation.x = Math.PI / 2; hoop.position.y = y * s2; hoop.castShadow = true; g.add(hoop);
+  }
+  const top = cylM(MAT.woodDark, 0.235 * s2, 0.05 * s2, 0, 0.52 * s2, 0);
+  g.add(top);
+  const cap = cylM(MAT.snow, 0.2 * s2, 0.05 * s2, 0, 0.56 * s2, 0);
+  cap.castShadow = false; g.add(cap);
+  return g;
+}
+
+function makeSnowMound(r = 1) {
+  const g = new THREE.Group();
+  const m = mesh(GEO.ico, MAT.snow, 0, 0.1 * r, 0);
+  m.scale.set(r * 1.5, r * 0.5, r * 1.3);
+  m.rotation.y = rand(TAU);
+  m.castShadow = false;
+  g.add(m);
+  return g;
+}
+
+/** 石板小徑：從 a 走到 b */
+function makePath(ax, az, bx, bz, n = 10) {
+  const g = new THREE.Group();
+  const geo = new THREE.CylinderGeometry(0.5, 0.5, 1, 7);
+  const mat = new THREE.MeshLambertMaterial({ color: 0x9c8a78, flatShading: true });
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const x = lerp(ax, bx, t) + rand(-0.28, 0.28);
+    const z = lerp(az, bz, t) + rand(-0.28, 0.28);
+    const st = new THREE.Mesh(geo, mat);
+    st.receiveShadow = true;
+    const r = rand(0.32, 0.52);
+    st.scale.set(r * 2, 0.08, r * 2 * rand(0.8, 1.1));
+    st.position.set(x, 0.02, z);
+    st.rotation.y = rand(TAU);
+    g.add(st);
+  }
+  return g;
+}
+
 /* ---------------- 地面 / 場景零件 ---------------- */
 function makeSnowPatch(r) {
   const seg = 12;
@@ -1537,6 +1607,16 @@ function worldToScreen(pos, out) {
   out.y = (-_v.y * 0.5 + 0.5) * window.innerHeight;
   out.visible = _v.z < 1;
   return out;
+}
+
+/* 螢幕座標 → 地面(y=0)座標，給滑鼠點擊移動用 */
+const _ray = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+const _groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function screenToGround(clientX, clientY, out) {
+  _ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+  _ray.setFromCamera(_ndc, camera);
+  return _ray.ray.intersectPlane(_groundPlane, out) ? out : null;
 }
 
 /* ---------------- 落雪 ---------------- */
@@ -1917,6 +1997,7 @@ class Player {
     scene.add(this.g);
     this.pos = this.g.position;
     this.chopTarget = null;
+    this.moveTarget = null;          // 滑鼠點擊的目的地
     this.vel = new THREE.Vector3();
     this.yaw = Math.PI;
     this.anim = { phase: 0, armBase: 0, squash: new Spring(1, 190, 11), lockRightArm: false };
@@ -1986,8 +2067,24 @@ class Player {
     const speed = game.upg.boots.value();
     let moveAmt = 0;
     if (this.stun <= 0) {
-      const ax = input.x, az = input.y;
-      const mag = Math.hypot(ax, az);
+      let ax = input.x, az = input.y;
+      let mag = Math.hypot(ax, az);
+      // 沒有搖桿/鍵盤輸入時，走向滑鼠點的位置
+      if (mag <= 0.01 && this.moveTarget) {
+        const dx = this.moveTarget.x - this.pos.x, dz = this.moveTarget.z - this.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.45) { this.moveTarget = null; }
+        else {
+          // 轉回「螢幕座標」的輸入格式，後面統一處理
+          const cy = Math.cos(CAM_YAW), sy = Math.sin(CAM_YAW);
+          const nx = dx / d, nz = dz / d;
+          ax = nx * cy - nz * sy;
+          az = nx * sy + nz * cy;
+          mag = Math.min(1, d / 1.2);
+        }
+      } else if (mag > 0.01) {
+        this.moveTarget = null;      // 玩家自己操控就取消自動走
+      }
       if (mag > 0.01) {
         // 依攝影機朝向轉換輸入
         const cy = Math.cos(CAM_YAW), sy = Math.sin(CAM_YAW);
@@ -2095,7 +2192,7 @@ class Soldier {
     this.idx = idx;
     this.yaw = 0;
     this.anim = { phase: rand(TAU), armBase: 0, squash: new Spring(1, 190, 11), lockRightArm: false };
-    this.hp = this.maxHp = 100;
+    this.hp = this.maxHp = 150;
     this.atkT = 0;
     this.swing = 0;
     this.down = 0;
@@ -2121,8 +2218,8 @@ class Soldier {
       this.g.rotation.z = damp(this.g.rotation.z, Math.PI / 2 * 0.85, 9, dt);
       this.g.position.y = damp(this.g.position.y, 0.15, 9, dt);
       if (this.down <= 0) {
-        this.hp = this.maxHp * game.upg.armor.mult();
-        this.maxHp = this.hp;
+        this.maxHp = 150 * game.upg.armor.mult();
+        this.hp = this.maxHp;
         const c = game.crystal.position;
         this.pos.set(c.x + rand(-2, 2), 0, c.z + rand(1, 2.5));
         this.anim.squash.set(0.2);
@@ -2495,22 +2592,34 @@ class Cage {
 const PLOT = 17;            // 每塊地大小
 const PLOT_MARGIN = 0.65;   // 圍籬內縮
 const WORLD_R = 88;         // 可活動的世界半徑
+
+/* ---------------- 難度 ---------------- */
+const DIFF = {
+  key: 'easy',
+  table: {
+    easy:   { hp: 0.62, dmg: 0.55, count: 0.7, prep: 1.35, crystal: 1.5, income: 1.35, name: '輕鬆' },
+    normal: { hp: 1, dmg: 1, count: 1, prep: 1, crystal: 1, income: 1, name: '普通' },
+    hard:   { hp: 1.5, dmg: 1.4, count: 1.3, prep: 0.8, crystal: 0.8, income: 0.9, name: '硬派' },
+  },
+  get v() { return this.table[this.key]; },
+  set(k) { if (this.table[k]) this.key = k; },
+};
 let game, fx;
 
 /* ---------------- 升級定義（皆為無上限） ---------------- */
 function makeUpgrades() {
   const mk = (o) => Object.assign({ lv: 0, cost() { return Math.ceil(this.base * Math.pow(this.growth, this.lv)); } }, o);
   return {
-    yield_:  mk({ base: 60,   growth: 1.44, name: '伐木效率', icon: '🌲', bonus() { return this.lv; }, sub() { return `+${this.lv} 根/棵`; } }),
-    axe:     mk({ base: 75,   growth: 1.44, name: '鋒利斧頭', icon: '🪓', rate() { return 2.3 + this.lv * 0.42; }, dmg() { return 7 + this.lv * 5; }, sub() { return `Lv.${this.lv + 1}`; } }),
-    boots:   mk({ base: 130,  growth: 1.5,  name: '雪地靴',   icon: '🥾', value() { return 5.5 + Math.min(4.5, this.lv * 0.3); }, sub() { return `Lv.${this.lv + 1}`; } }),
-    price:   mk({ base: 240,  growth: 1.52, name: '木材行情', icon: '📈', mult() { return 1 + this.lv * 0.55; }, sub() { return `x${this.mult().toFixed(2)}`; } }),
-    regrow:  mk({ base: 200,  growth: 1.48, name: '育林術',   icon: '🌱', sub() { return `Lv.${this.lv + 1}`; } }),
-    recruit: mk({ base: 160,  growth: 1.62, name: '招募士兵', icon: '🛡️', sub() { return `${game.soldiers.length} 名`; } }),
-    army:    mk({ base: 260,  growth: 1.55, name: '武器精煉', icon: '⚔️', dmg() { return 11 + this.lv * 8; }, sub() { return `Lv.${this.lv + 1}`; } }),
-    armor:   mk({ base: 300,  growth: 1.58, name: '禦寒護甲', icon: '🧥', mult() { return 1 + this.lv * 0.4; }, sub() { return `Lv.${this.lv + 1}`; } }),
-    crystal: mk({ base: 380,  growth: 1.6,  name: '水晶強化', icon: '💎', maxHp() { return 240 + this.lv * 140; }, regen() { return 1.2 + this.lv * 0.9; }, sub() { return `Lv.${this.lv + 1}`; } }),
-    tower:   mk({ base: 900,  growth: 1.66, name: '哨塔火力', icon: '🏹', dmg() { return 14 + this.lv * 12; }, sub() { return `Lv.${this.lv + 1}`; } }),
+    yield_:  mk({ base: 45,   growth: 1.36, name: '伐木效率', icon: '🌲', bonus() { return this.lv; }, sub() { return `+${this.lv} 根/棵`; } }),
+    axe:     mk({ base: 60,   growth: 1.36, name: '鋒利斧頭', icon: '🪓', rate() { return 2.7 + this.lv * 0.55; }, dmg() { return 10 + this.lv * 7; }, sub() { return `Lv.${this.lv + 1}`; } }),
+    boots:   mk({ base: 100,  growth: 1.4,  name: '雪地靴',   icon: '🥾', value() { return 6.2 + Math.min(5, this.lv * 0.35); }, sub() { return `Lv.${this.lv + 1}`; } }),
+    price:   mk({ base: 190,  growth: 1.44, name: '木材行情', icon: '📈', mult() { return 1 + this.lv * 0.6; }, sub() { return `x${this.mult().toFixed(2)}`; } }),
+    regrow:  mk({ base: 160,  growth: 1.4,  name: '育林術',   icon: '🌱', sub() { return `Lv.${this.lv + 1}`; } }),
+    recruit: mk({ base: 120,  growth: 1.5,  name: '招募士兵', icon: '🛡️', sub() { return `${game.soldiers.length} 名`; } }),
+    army:    mk({ base: 200,  growth: 1.46, name: '武器精煉', icon: '⚔️', dmg() { return 16 + this.lv * 11; }, sub() { return `Lv.${this.lv + 1}`; } }),
+    armor:   mk({ base: 230,  growth: 1.48, name: '禦寒護甲', icon: '🧥', mult() { return 1 + this.lv * 0.5; }, sub() { return `Lv.${this.lv + 1}`; } }),
+    crystal: mk({ base: 300,  growth: 1.5,  name: '水晶強化', icon: '💎', maxHp() { return Math.round((340 + this.lv * 190) * DIFF.v.crystal); }, regen() { return 2.2 + this.lv * 1.2; }, sub() { return `Lv.${this.lv + 1}`; } }),
+    tower:   mk({ base: 700,  growth: 1.52, name: '哨塔火力', icon: '🏹', dmg() { return 20 + this.lv * 16; }, sub() { return `Lv.${this.lv + 1}`; } }),
   };
 }
 
@@ -2571,9 +2680,10 @@ class Game {
     this.player = new Player();
     this.crystalHpMax = this.upg.crystal.maxHp();
     this.crystalHp = this.crystalHpMax;
-    this.wave = { n: 0, active: false, timer: 35, queue: 0, spawnT: 0, killed: 0, total: 0, hint: false };
+    this.wave = { n: 0, active: false, timer: Math.round(55 * DIFF.v.prep), queue: 0, spawnT: 0, killed: 0, total: 0, hint: false };
     this.addSoldier(1.5, 3.5);
     this.addSoldier(-1.5, 3.5);
+    this.addSoldier(0, 4.4);
     this.openNextGates();
     this.rebuildFences();
   }
@@ -2657,7 +2767,7 @@ class Game {
     scene.add(disc);
     this.counterLabel = new Label(
       `<div class="pad-card"><div class="pad-icon">🪵</div><div class="pad-txt">` +
-      `<div class="pad-name">木材櫃台</div><div class="pad-cost"><span class="c">$</span><span class="v">8</span><span class="c"> / 根</span></div>` +
+      `<div class="pad-name">木材櫃台</div><div class="pad-cost"><span class="c">$</span><span class="v">10</span><span class="c"> / 根</span></div>` +
       `</div></div>`, 'pad');
     this.counterLabel.pos.set(this.counter.position.x, 3.25, this.counter.position.z);
     this.counterPriceEl = this.counterLabel.el.querySelector('.v');
@@ -2677,8 +2787,20 @@ class Game {
       [makeCrate(1), 2.2, -2.6, 0.4], [makeCrate(0.8), 2.9, -3.1, -0.2],
       [makeCrate(0.9), -3.4, -5.4, 0.9], [makeLogPile(6), 6.4, 4.8, -0.3],
       [makeLogPile(3), -5.0, -0.6, 0.8], [makeCrate(0.85), 6.9, -1.8, 0.2],
+      [makeBarrel(1), 3.6, -1.4, 0], [makeBarrel(0.85), 4.2, -1.9, 0],
+      [makeBarrel(0.9), -1.8, -4.4, 0], [makeCrate(0.9), -2.6, -4.0, 0.5],
+      [makeLogPile(5), 2.0, 6.6, 0.9], [makeCrate(0.75), -7.2, -1.6, 0.3],
+      [makeSnowMound(1.2), -6.4, 6.6, 0], [makeSnowMound(0.9), 7.0, 6.2, 0],
+      [makeSnowMound(1.0), 6.6, -5.6, 0], [makeSnowMound(0.8), -7.4, -6.2, 0],
+      [makeTent(), 6.2, -4.0, -0.4],
     ];
     for (const [o, x, z, ry] of deco) { o.position.set(x, 0, z); o.rotation.y = ry; scene.add(o); }
+    // 石板小徑：南門 → 櫃台 → 水晶 → 北門
+    scene.add(makePath(0, 8.4, 4.4, 4.2, 9));
+    scene.add(makePath(4.4, 4.2, 0.6, 0.4, 8));
+    scene.add(makePath(0.6, 0.4, 0, -8.4, 9));
+    scene.add(makePath(-8.4, 0, -0.6, 0.2, 9));
+    scene.add(makePath(8.4, 0, 5.2, 2.6, 6));
     deco[0][0].scale.setScalar(0.82); deco[1][0].scale.setScalar(0.82);
 
     for (let k = 0; k < 7; k++) {
@@ -2693,6 +2815,21 @@ class Game {
     this.addPad({ x: 2.4, z: 5.4, upg: 'axe' });
     this.addPad({ x: -5.6, z: 0.6, upg: 'boots' });
     this.addPad({ x: 0.2, z: -5.2, upg: 'crystal' });
+  }
+
+  /** 滑鼠點擊的目的地標記 */
+  markMoveTarget(p) {
+    if (!this.moveMark) {
+      this.moveMark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+      this.moveMark.rotation.x = -Math.PI / 2;
+      this.moveMark.renderOrder = 3;
+      scene.add(this.moveMark);
+    }
+    this.moveMark.visible = true;
+    this.moveMark.position.set(p.x, 0.05, p.z);
+    this.moveMarkT = 1;
+    fx.shock(p.x, 0, p.z, 0xffe98a, 1.4, 0.4);
   }
 
   addPad(o) {
@@ -2730,7 +2867,7 @@ class Game {
       fx.ring(this.crystal.position.x, 1, this.crystal.position.z, 20, 0x8ce6ff, 6);
     }
     if (key === 'armor') {
-      for (const s of this.soldiers) { s.maxHp = 100 * this.upg.armor.mult(); s.hp = s.maxHp; }
+      for (const s of this.soldiers) { s.maxHp = 150 * this.upg.armor.mult(); s.hp = s.maxHp; }
     }
     pad.lvText = this.upg[key].sub();
     pad.refresh();
@@ -2738,7 +2875,7 @@ class Game {
 
   addSoldier(x, z) {
     const s = new Soldier(x, z, this.soldiers.length);
-    s.maxHp = s.hp = 100 * this.upg.armor.mult();
+    s.maxHp = s.hp = 150 * this.upg.armor.mult();
     this.soldiers.push(s);
     fx.ring(x, 0.4, z, 12, C.helm, 4);
   }
@@ -3117,7 +3254,7 @@ class Game {
     if (near && p.logs.length > 0 && this.sellT <= 0) {
       this.sellT = 0.075;
       const it = p.popLog();
-      const price = Math.round(it.value * 8 * this.upg.price.mult());
+      const price = Math.round(it.value * 10 * this.upg.price.mult() * DIFF.v.income);
       const start = new THREE.Vector3();
       it.mesh.getWorldPosition ? it.mesh.getWorldPosition(start) : start.copy(p.pos);
       start.y = 1.1;
@@ -3144,7 +3281,7 @@ class Game {
     reg.scale.set(2 - s, s, 2 - s);
     const pulse = 0.55 + Math.sin(this.time * 4) * 0.14 + (near ? 0.25 : 0);
     this.counterRing.material.opacity = pulse;
-    this.counterPriceEl.textContent = String(Math.round(8 * this.upg.price.mult()));
+    this.counterPriceEl.textContent = String(Math.round(10 * this.upg.price.mult() * DIFF.v.income));
     this.counterLabel.setVisible(dist2(p.pos.x, p.pos.z, this.counterPos.x, this.counterPos.z) < 168);
   }
 
@@ -3188,7 +3325,7 @@ class Game {
     this.stats.waves = w.n;
     w.active = true;
     w.killed = 0;
-    w.total = 3 + Math.floor(w.n * 1.35);
+    w.total = Math.max(2, Math.round((2 + w.n * 1.0) * DIFF.v.count));
     w.queue = w.total;
     w.spawnT = 0;
     Audio2.waveStart();
@@ -3197,10 +3334,12 @@ class Game {
   spawnBear() {
     const w = this.wave;
     const p = this.outerSpawnPoint();
-    const elite = w.n >= 4 && Math.random() < Math.min(0.3, 0.06 * w.n);
-    const hp = Math.round(34 * Math.pow(1.26, w.n - 1) * (elite ? 4.2 : 1));
-    const dmg = Math.round(7 * Math.pow(1.16, w.n - 1) * (elite ? 2.2 : 1));
-    const speed = Math.min(4.4, 2.15 + w.n * 0.045) * (elite ? 0.86 : 1);
+    const D = DIFF.v;
+    const elite = w.n >= 6 && Math.random() < Math.min(0.22, 0.035 * w.n);
+    const ramp = w.n === 1 ? 0.6 : 1;          // 第一波再放水一點
+    const hp = Math.round(30 * Math.pow(1.19, w.n - 1) * (elite ? 3.0 : 1) * D.hp * ramp);
+    const dmg = Math.round(6 * Math.pow(1.11, w.n - 1) * (elite ? 1.8 : 1) * D.dmg);
+    const speed = Math.min(3.5, 1.9 + w.n * 0.032) * (elite ? 0.85 : 1);
     const scale = (elite ? 1.55 : 1) * rand(0.94, 1.1);
     const b = new Bear(p.x, p.z, hp, dmg, speed, scale, elite);
     b.g.scale.setScalar(0.001);
@@ -3224,13 +3363,13 @@ class Game {
       if (w.queue > 0) {
         w.spawnT -= dt;
         if (w.spawnT <= 0) {
-          w.spawnT = Math.max(0.35, 1.6 - w.n * 0.05);
+          w.spawnT = Math.max(0.5, 1.9 - w.n * 0.045);
           this.spawnBear(); w.queue--;
         }
       } else if (this.bears.every(b => b.dead)) {
         w.active = false;
-        w.timer = Math.max(16, 30 - w.n * 0.4);
-        const bonus = Math.round(60 * Math.pow(1.4, w.n));
+        w.timer = Math.max(20, 42 - w.n * 0.5) * DIFF.v.prep;
+        const bonus = Math.round(90 * Math.pow(1.42, w.n) * DIFF.v.income);
         for (let k = 0; k < 6; k++) {
           const a = (k / 6) * TAU;
           this.spawnCash(this.crystal.position.x + Math.cos(a) * 2.2, this.crystal.position.z + Math.sin(a) * 2.2, Math.round(bonus / 6), k * 0.06);
@@ -3324,6 +3463,17 @@ class Game {
       f.light.intensity = 0.8 + Math.sin(this.time * 9) * 0.2;
     }
 
+    // 點擊目的地標記
+    if (this.moveMark && this.moveMark.visible) {
+      const alive = !!this.player.moveTarget;
+      this.moveMarkT = alive ? 1 : Math.max(0, (this.moveMarkT || 0) - dt * 3);
+      const pulse = 1 + Math.sin(this.time * 7) * 0.12;
+      this.moveMark.scale.set(pulse, pulse, 1);
+      this.moveMark.rotation.z += dt * 1.2;
+      this.moveMark.material.opacity = 0.85 * this.moveMarkT;
+      if (this.moveMarkT <= 0) this.moveMark.visible = false;
+    }
+
     // tickers
     for (let i = this.tickers.length - 1; i >= 0; i--) {
       if (this.tickers[i](dt) === false) this.tickers.splice(i, 1);
@@ -3362,12 +3512,22 @@ const UI = {
     this.treeBar = new Label('<div class="tbar"><i></i></div>', 'tbar');
     this.treeBarFill = this.treeBar.el.querySelector('i');
     this.treeBar.setVisible(false);
+    // 沒有觸控的裝置（電腦）就不顯示搖桿
+    this.touchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+    if (!this.touchCapable) this.$stick.style.display = 'none';
     this.initStick();
     this.initKeys();
     document.getElementById('sound').onclick = (e) => {
       Audio2.setEnabled(!Audio2.enabled);
       e.currentTarget.textContent = Audio2.enabled ? '🔊' : '🔇';
     };
+    for (const b of document.querySelectorAll('.diff-btn')) {
+      b.onclick = () => {
+        document.querySelectorAll('.diff-btn').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        DIFF.set(b.dataset.diff);
+      };
+    }
     document.getElementById('help').onclick = () => {
       document.getElementById('start-screen').classList.remove('hide');
       document.getElementById('start-btn').textContent = '繼續遊玩';
@@ -3407,19 +3567,46 @@ const UI = {
       this.input.x = this.input.y = 0;
       base.style.opacity = '';
     };
+    // 滑鼠：點地面就走過去（按住拖曳可以持續帶路）
+    let mouseDown = false;
+    const clickMove = (x, y) => {
+      if (!running || game.over) return;
+      const hit = screenToGround(x, y, new THREE.Vector3());
+      if (!hit) return;
+      game.player.moveTarget = hit;
+      game.markMoveTarget(hit);
+    };
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest && e.target.closest('.screen, .btn-icon, .btn')) return;
+      if (e.pointerType === 'mouse') {
+        if (e.button !== 0) { game.player.moveTarget = null; return; }
+        mouseDown = true; clickMove(e.clientX, e.clientY);
+        return;
+      }
+      this.$stick.style.display = '';
       start(e.clientX, e.clientY, e.pointerId);
     });
-    el.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e.clientX, e.clientY); });
-    el.addEventListener('pointerup', (e) => { if (e.pointerId === id) end(); });
-    el.addEventListener('pointercancel', (e) => { if (e.pointerId === id) end(); });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') { if (mouseDown) clickMove(e.clientX, e.clientY); return; }
+      if (e.pointerId === id) move(e.clientX, e.clientY);
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse') { mouseDown = false; return; }
+      if (e.pointerId === id) end();
+    });
+    el.addEventListener('pointercancel', (e) => { mouseDown = false; if (e.pointerId === id) end(); });
     el.addEventListener('contextmenu', e => e.preventDefault());
   },
 
   initKeys() {
     const map = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-    addEventListener('keydown', (e) => { if (map[e.code]) { this.keys[e.code] = 1; e.preventDefault(); Audio2.init(); Audio2.resume(); } });
+    addEventListener('keydown', (e) => {
+      if (map[e.code]) {
+        this.keys[e.code] = 1; e.preventDefault();
+        if (running && game.player) game.player.moveTarget = null;
+        Audio2.init(); Audio2.resume();
+      }
+    });
     addEventListener('keyup', (e) => { if (map[e.code]) this.keys[e.code] = 0; });
     this.keyMap = map;
   },
@@ -3563,7 +3750,7 @@ const UI = {
     }
 
     // 教學
-    if (g.time > 1.2) this.hintOnce('move', '拖曳畫面下半部移動（電腦可用 WASD）', 4200);
+    if (g.time > 1.2) this.hintOnce('move', this.touchCapable ? '拖曳畫面下半部移動' : '點一下地面就會走過去（也可用 WASD）', 4600);
     if (g.stats.logs > 0) this.hintOnce('chop', '基地外面的森林才有樹，靠近就會自動砍 🪓', 3600);
     if (g.stats.earned > 0) this.hintOnce('cash', '錢會一疊疊掉在地上，走過去就撿起來 💵', 3600);
     if (g.money > 60) this.hintOnce('pad', '站上綠色平台會自動花錢升級 ⬆️', 3600);
@@ -3689,6 +3876,7 @@ function boot() {
 window.__frost = {
   get game() { return game; }, get UI() { return UI; }, get scene() { return scene; },
   zoom(d) { updateCamOffset(d); },
+  get DIFF() { return DIFF; },
   /** 除錯用：不繪製地快轉模擬，方便自動化測試 */
   sim(seconds, input) {
     const n = Math.round(seconds * 60);
